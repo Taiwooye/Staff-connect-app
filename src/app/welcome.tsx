@@ -89,7 +89,7 @@ export default function Landing() {
               </View>
               <T variant="heading">StaffConnect</T>
             </Row>
-            <Pressable onPress={() => router.push('/onboarding/role')} hitSlop={10} accessibilityRole="button">
+            <Pressable onPress={() => router.push('/sign-in')} hitSlop={10} accessibilityRole="button">
               <T variant="label" color={p.accent}>
                 Sign in
               </T>

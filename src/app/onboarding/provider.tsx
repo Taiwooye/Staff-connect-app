@@ -6,7 +6,8 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Field, FormScreen } from '@/components/form-screen';
 import { Button, Card, Chip, DemoNote, PaletteProvider, Row, T, tap, usePalette } from '@/components/ui';
 import { getService, launchLocations, type LaunchState, services } from '@/lib/catalog';
-import { type DocKey, useStore } from '@/lib/store';
+import { saveProviderToAccount } from '@/lib/auth';
+import { type DocKey, type ProviderProfile, useStore } from '@/lib/store';
 import { formatNaira, providerPalette, radius } from '@/lib/theme';
 
 const availabilityOptions = ['Weekday mornings', 'Weekday afternoons', 'Evenings', 'Weekends', 'Live-in'];
@@ -67,19 +68,18 @@ function Wizard() {
   };
 
   const submit = () => {
-    dispatch({
-      type: 'submitProvider',
-      providerProfile: {
-        services: picked,
-        areas,
-        hourlyRate: hourly,
-        availability,
-        bio: bio.trim(),
-        docs,
-        status: 'review',
-        submittedAt: Date.now(),
-      },
-    });
+    const providerProfile: ProviderProfile = {
+      services: picked,
+      areas,
+      hourlyRate: hourly,
+      availability,
+      bio: bio.trim(),
+      docs,
+      status: 'review',
+      submittedAt: Date.now(),
+    };
+    dispatch({ type: 'submitProvider', providerProfile });
+    saveProviderToAccount(providerProfile);
     router.replace('/onboarding/review');
   };
 

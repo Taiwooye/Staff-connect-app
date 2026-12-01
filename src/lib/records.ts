@@ -38,6 +38,11 @@ export type JobRecord = {
 
 let sessionPromise: Promise<string | null> | null = null;
 
+/** Call after signing in, up or out so records go to the right account. */
+export function resetRecordsSession() {
+  sessionPromise = null;
+}
+
 /** Signs in once per install (anonymously) so rows are tied to this user. */
 function ensureUser(role: Role, name: string): Promise<string | null> {
   if (!supabase) return Promise.resolve(null);

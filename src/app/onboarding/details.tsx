@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Field, FormScreen } from '@/components/form-screen';
-import { Button, Chip, PaletteProvider, T } from '@/components/ui';
+import { Button, Chip, PaletteProvider, T, tap } from '@/components/ui';
+import { isEmail, MIN_PASSWORD, signUpWithEmail } from '@/lib/auth';
 import { launchLocations, launchStates, type LaunchState } from '@/lib/catalog';
 import { useStore } from '@/lib/store';
 import { clientPalette, providerPalette } from '@/lib/theme';
@@ -18,11 +19,29 @@ export default function DetailsScreen() {
   const [address, setAddress] = useState(state.profile?.address ?? '');
   const [landmark, setLandmark] = useState(state.profile?.landmark ?? '');
 
-  const valid = name.trim().length >= 2 && !!area && address.trim().length >= 6;
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  const finish = () => {
-    dispatch({ type: 'setProfile', profile: { name: name.trim(), phone: phone ?? '', state: st, area, address: address.trim(), landmark: landmark.trim() || undefined } });
-    dispatch({ type: 'setRole', role: isProvider ? 'provider' : 'client' });
+  const valid =
+    name.trim().length >= 2 && !!area && address.trim().length >= 6 && isEmail(email) && password.length >= MIN_PASSWORD;
+
+  const finish = async () => {
+    if (!valid || busy) return;
+    const role = isProvider ? 'provider' : 'client';
+    const profile = { name: name.trim(), phone: phone ?? '', state: st, area, address: address.trim(), landmark: landmark.trim() || undefined };
+    setBusy(true);
+    setError('');
+    const result = await signUpWithEmail(email, password, role, profile);
+    setBusy(false);
+    if (result.error) {
+      tap('heavy');
+      setError(result.error);
+      return;
+    }
+    dispatch({ type: 'setProfile', profile });
+    dispatch({ type: 'setRole', role });
     if (router.canDismiss()) router.dismissAll();
     router.replace(isProvider ? '/onboarding/provider' : '/onboarding/needs');
   };
@@ -38,7 +57,7 @@ export default function DetailsScreen() {
         }
         step={3}
         total={5}
-        footer={<Button label="Continue" disabled={!valid} onPress={finish} />}>
+        footer={<Button label="Create account" disabled={!valid} loading={busy} onPress={finish} />}>
         <Field label="Full name" value={name} onChangeText={setName} placeholder="e.g. Ada Obi" autoFocus autoCapitalize="words" />
         <View style={{ gap: 10 }}>
           <T variant="caption" muted>
@@ -81,6 +100,38 @@ export default function DetailsScreen() {
           autoComplete="street-address"
         />
         <Field label="Nearest landmark (optional)" value={landmark} onChangeText={setLandmark} placeholder="e.g. Opposite the filling station" />
+        <Field
+          label="Email"
+          value={email}
+          onChangeText={(v) => {
+            setEmail(v);
+            setError('');
+          }}
+          placeholder="you@example.com"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          autoComplete="email"
+        />
+        <Field
+          label={`Password (at least ${MIN_PASSWORD} characters)`}
+          value={password}
+          onChangeText={(v) => {
+            setPassword(v);
+            setError('');
+          }}
+          placeholder="Create a password"
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="newPassword"
+          autoComplete="new-password"
+        />
+        <T variant="caption" muted>
+          You’ll use this email and password to sign in.
+        </T>
+        {error ? <T color={(isProvider ? providerPalette : clientPalette).danger}>{error}</T> : null}
         <T variant="caption" muted>
           {isProvider
             ? 'StaffConnect keeps your home address on record for everyone’s safety. Clients never see it.'

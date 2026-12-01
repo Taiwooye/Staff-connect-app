@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { IconName } from '@/lib/catalog';
+import { signOutAccount } from '@/lib/auth';
 import { useStore } from '@/lib/store';
 import { clientPalette, initialsOf, providerPalette, radius } from '@/lib/theme';
 
@@ -134,6 +135,7 @@ export function AccountView({ mode, children }: { mode: 'client' | 'provider'; c
 
         <Pressable
           onPress={() => {
+            signOutAccount();
             dispatch({ type: 'reset' });
             router.replace('/welcome');
           }}
